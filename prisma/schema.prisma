@@ -1,0 +1,129 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PARENT
+  TUTOR
+  ADMIN
+}
+
+enum BookingStatus {
+  UPCOMING
+  COMPLETED
+  CANCELED
+}
+
+model User {
+  id             String         @id @default(cuid())
+  name           String
+  email          String         @unique
+  role           Role
+  photoUrl       String?
+  passwordHash   String
+  tutorProfile   TutorProfile?
+  wards          Ward[]         @relation("ParentWards")
+  parentBookings Booking[]      @relation("ParentBookings")
+  tutorBookings  Booking[]      @relation("TutorBookings")
+  createdAt      DateTime       @default(now())
+  ParentProfile  ParentProfile?
+}
+
+model TutorProfile {
+  id              String   @id @default(cuid())
+  userId          String   @unique
+
+  headline        String
+  bio             String
+  subjectsJson    Json
+  pricePerHour    Float
+  rating          Float    @default(0)
+  reviewsCount    Int      @default(0)
+
+  // ✅ new rich fields
+  experienceYears Int      @default(0)
+  education       Json     @default("[]")
+  certifications  Json     @default("[]")
+  languages       Json     @default("[]")
+  videoUrl        String?
+  location        String?
+  timezone        String?
+
+  user          User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  weeklySlots   TutorWeeklySlot[]
+  oneOffSlots   TutorOneOffSlot[]
+}
+
+model ParentProfile {
+  id       String  @id @default(cuid())
+  userId   String  @unique
+  phone    String?
+  location String?
+  notes    String? // preferences, availability, etc.
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model Ward {
+  id        String @id @default(cuid())
+  firstName String
+  grade     String
+  parentId  String
+  parent    User   @relation("ParentWards", fields: [parentId], references: [id], onDelete: Cascade)
+
+  bookings Booking[]
+}
+
+model Booking {
+  id           String        @id @default(cuid())
+  tutorUserId  String
+  parentUserId String
+  wardId       String
+  slotStart    DateTime
+  durationMin  Int
+  pricePerHour Float
+  status       BookingStatus @default(UPCOMING)
+  createdAt    DateTime      @default(now())
+
+    // NEW: lifecycle fields
+  tutorConfirmedComplete  Boolean   @default(false)
+  parentConfirmedComplete Boolean   @default(false)
+  completedAt             DateTime?
+  canceledAt              DateTime?
+
+  // NEW: payout fields
+  isPaid   Boolean   @default(false)
+  paidAt   DateTime?
+
+  tutor  User @relation("TutorBookings", fields: [tutorUserId], references: [id], onDelete: Cascade)
+  parent User @relation("ParentBookings", fields: [parentUserId], references: [id], onDelete: Cascade)
+  ward   Ward @relation(fields: [wardId], references: [id], onDelete: Cascade)
+}
+
+model TutorWeeklySlot {
+  id        String       @id @default(cuid())
+  tutorId   String
+  tutor     TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  weekday   Int // 0 = Sun … 6 = Sat
+  time      String // "HH:mm" (24h)
+  createdAt DateTime     @default(now())
+
+  @@index([tutorId, weekday, time])
+}
+
+model TutorOneOffSlot {
+  id        String       @id @default(cuid())
+  tutorId   String
+  tutor     TutorProfile @relation(fields: [tutorId], references: [id], onDelete: Cascade)
+  start     DateTime
+  end       DateTime?
+  isBooked  Boolean      @default(false)
+  createdAt DateTime     @default(now())
+
+  @@index([tutorId, start])
+}

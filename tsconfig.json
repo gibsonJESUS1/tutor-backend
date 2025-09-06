@@ -1,0 +1,26 @@
+{
+  "compilerOptions": {
+    // ESM on Node
+    "target": "ES2020",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+
+    // Node globals & APIs
+    "types": ["node"],
+
+    // Output layout (feel free to change)
+    "rootDir": "src",
+    "outDir": "dist",
+
+    // Useful options
+    "strict": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "forceConsistentCasingInFileNames": true,
+    "resolveJsonModule": true,
+
+    // Make import/export ergonomics sane (avoids your earlier error)
+    "verbatimModuleSyntax": false
+  },
+  "include": ["src"]
+}
